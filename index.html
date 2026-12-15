@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speech Generation Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f0f0;
+      padding: 20px;
+    }
+
+    .container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      padding: 20px;
+      max-width: 1200px;
+      margin: 20px auto;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 32px;
+      font-weight: bold;
+    }
+
+    h2 {
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    h3 {
+      margin-top: 30px;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+    }
+
+    li {
+      font-size: 18px;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+
+    a {
+      text-decoration: none;
+      color: #007bff;
+    }
+
+    p {
+      font-size: 16px;
+      line-height: 1.5;
+      margin: 20px 0;
+    }
+
+    .centered-paragraph {
+      width: 1100px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .table-container {
+      margin: 20px auto;
+      max-width: 1200px;
+      overflow-x: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #ccc;
+    }
+
+    th,
+    td {
+      padding: 8px;
+      text-align: center;
+      border: 1px solid lightgray;
+    }
+
+    th {
+      border-bottom: 2px solid black;
+      background-color: #f9f9f9;
+    }
+
+    .sticky-column {
+      position: sticky;
+      left: 0;
+      background-color: white;
+      z-index: 1;
+      font-weight: bold;
+    }
+
+    .empty-cell {
+      display: none;
+    }
+
+    audio {
+      width: 280px;
+    }
+
+    img {
+      display: block;
+      margin: 20px auto;
+    }
+  </style>
+  <!-- 仅加载 MathJax -->
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <script>
+    const STATIC_AUDIO_FILES = {
+      "audio/SEED_test_en/test.txt": String.raw`common_voice_en_17662945-common_voice_en_17662954	When the carpet and the curtains caught fire, it was getting warm.	common_voice_en_17662945-common_voice_en_17662954_prompt	At the airport, the woman threw herself into revision for college so she could experience university.
+common_voice_en_18852076-common_voice_en_18852085	The "Sacred Bridge" program continues to tour internationally.	common_voice_en_18852076-common_voice_en_18852085_prompt	The classification of this gibbon has changed several times in the past few years.
+common_voice_en_18187914-common_voice_en_18188853	A bus shuttle took us from the airport to the metro.	common_voice_en_18187914-common_voice_en_18188853_prompt	Bitcoin mining can be done with graphics cards or with specialized hardware.
+common_voice_en_18829843-common_voice_en_18829842	Stepping outside, he encounters four rich frat boys burning a homeless man alive.	common_voice_en_18829843-common_voice_en_18829842_prompt	Things come to a head when Julia announces that she is leaving Leo.
+common_voice_en_18902273-common_voice_en_18902274	In the aftermath of this event, the National Aeronautics and Space Administration was formed.	common_voice_en_18902273-common_voice_en_18902274_prompt	She had been the favourite among audiences since the very beginning of the competition.`,
+      "audio/SEED_test_en/model_names.txt": String.raw`llasa: \( \text{Llasa}_{\text{250Kh}} \)
+cosyvoice2: \( \text{CosyVoice2}_{\text{170Kh}} \)
+wavtokenizer: \( \text{WavTokenizer} \)
+xcodec2: \( \text{X-codec2} \)
+s3tokenizer: \( \text{S}^{\text{3}} \text{ tokenizer} \)
+qwen: \( \text{Qwen2.5} \)
+qwen_sc: \( \text{Qwen2.5}^{\text{SC}} \)
+qwen_cgs: \( \text{Qwen2.5}^{\text{CGS}} \)`,
+      "audio/SEED_test_en/models.txt": String.raw`s3tokenizer+qwen: s3tokenizer+qwen_cgs
+s3tokenizer+qwen_sc`,
+      "audio/SEED_test_en/s3tokenizer+qwen/eval/eval.jsonl": String.raw`{"speech_id": "common_voice_en_17662945-common_voice_en_17662954", "wer": 33.33333333333333, "sim": 61.92, "utmos": 3.9519896507263184, "hyp": " when the cartons caught fire it was getting warm", "gt_text": "When the carpet and the curtains caught fire, it was getting warm.", "prompt_text": "At the airport, the woman threw herself into revision for college so she could experience university."}
+{"speech_id": "common_voice_en_18187914-common_voice_en_18188853", "wer": 9.090909090909092, "sim": 62.42, "utmos": 4.1162004470825195, "hyp": " a bus shuttle took us from the airport to the met", "gt_text": "A bus shuttle took us from the airport to the metro.", "prompt_text": "Bitcoin mining can be done with graphics cards or with specialized hardware."}
+{"speech_id": "common_voice_en_18829843-common_voice_en_18829842", "wer": 7.6923076923076925, "sim": 71.09, "utmos": 3.9901273250579834, "hyp": " stepping outside he encounters four rich boys burning a homeless man alive", "gt_text": "Stepping outside, he encounters four rich frat boys burning a homeless man alive.", "prompt_text": "Things come to a head when Julia announces that she is leaving Leo."}
+{"speech_id": "common_voice_en_18852076-common_voice_en_18852085", "wer": 25.0, "sim": 58.92, "utmos": 4.233827590942383, "hyp": " the sacred program continues to tour international", "gt_text": "The \"Sacred Bridge\" program continues to tour internationally.", "prompt_text": "The classification of this gibbon has changed several times in the past few years."}
+{"speech_id": "common_voice_en_18902273-common_voice_en_18902274", "wer": 50.0, "sim": 69.84, "utmos": 3.936283588409424, "hyp": " a national aeronautics and space administration was formed", "gt_text": "In the aftermath of this event, the National Aeronautics and Space Administration was formed.", "prompt_text": "She had been the favourite among audiences since the very beginning of the competition."}`,
+      "audio/SEED_test_en/s3tokenizer+qwen_cgs/eval/eval.jsonl": String.raw`{"speech_id": "common_voice_en_17662945-common_voice_en_17662954", "wer": 0.0, "sim": 63.89, "utmos": 3.892347574234009, "hyp": " when the carpet and the curtains caught fire it was getting warm", "gt_text": "When the carpet and the curtains caught fire, it was getting warm.", "prompt_text": "At the airport, the woman threw herself into revision for college so she could experience university."}
+{"speech_id": "common_voice_en_18187914-common_voice_en_18188853", "wer": 0.0, "sim": 71.25, "utmos": 3.924687623977661, "hyp": " a bus shuttle took us from the airport to the metro", "gt_text": "A bus shuttle took us from the airport to the metro.", "prompt_text": "Bitcoin mining can be done with graphics cards or with specialized hardware."}
+{"speech_id": "common_voice_en_18829843-common_voice_en_18829842", "wer": 0.0, "sim": 71.63, "utmos": 4.057066917419434, "hyp": " stepping outside he encounters four rich frat boys burning a homeless man alive", "gt_text": "Stepping outside, he encounters four rich frat boys burning a homeless man alive.", "prompt_text": "Things come to a head when Julia announces that she is leaving Leo."}
+{"speech_id": "common_voice_en_18852076-common_voice_en_18852085", "wer": 0.0, "sim": 69.09, "utmos": 4.309781551361084, "hyp": " the sacred bridge program continues to tour internationally", "gt_text": "The \"Sacred Bridge\" program continues to tour internationally.", "prompt_text": "The classification of this gibbon has changed several times in the past few years."}
+{"speech_id": "common_voice_en_18902273-common_voice_en_18902274", "wer": 0.0, "sim": 73.6, "utmos": 4.3565473556518555, "hyp": " in the aftermath of this event the national aeronautics and space administration was formed", "gt_text": "In the aftermath of this event, the National Aeronautics and Space Administration was formed.", "prompt_text": "She had been the favourite among audiences since the very beginning of the competition."}`,
+      "audio/SEED_test_en/s3tokenizer+qwen_sc/eval/eval.jsonl": String.raw`{"speech_id": "common_voice_en_17662945-common_voice_en_17662954", "wer": 0.0, "sim": 74.83, "utmos": 4.020475387573242, "hyp": " when the carpet and the curtains caught fire it was getting warm", "gt_text": "When the carpet and the curtains caught fire, it was getting warm.", "prompt_text": "At the airport, the woman threw herself into revision for college so she could experience university."}
+{"speech_id": "common_voice_en_18187914-common_voice_en_18188853", "wer": 0.0, "sim": 71.51, "utmos": 3.9697933197021484, "hyp": " a bus shuttle took us from the airport to the metro", "gt_text": "A bus shuttle took us from the airport to the metro.", "prompt_text": "Bitcoin mining can be done with graphics cards or with specialized hardware."}
+{"speech_id": "common_voice_en_18829843-common_voice_en_18829842", "wer": 0.0, "sim": 71.12, "utmos": 4.137083053588867, "hyp": " stepping outside he encounters four rich frat boys burning a homeless man alive", "gt_text": "Stepping outside, he encounters four rich frat boys burning a homeless man alive.", "prompt_text": "Things come to a head when Julia announces that she is leaving Leo."}
+{"speech_id": "common_voice_en_18852076-common_voice_en_18852085", "wer": 0.0, "sim": 70.69, "utmos": 4.286582946777344, "hyp": " the sacred bridge program continues to tour internationally", "gt_text": "The \"Sacred Bridge\" program continues to tour internationally.", "prompt_text": "The classification of this gibbon has changed several times in the past few years."}
+{"speech_id": "common_voice_en_18902273-common_voice_en_18902274", "wer": 0.0, "sim": 70.64, "utmos": 4.19112491607666, "hyp": " in the aftermath of this event the national aeronautics and space administration was formed", "gt_text": "In the aftermath of this event, the National Aeronautics and Space Administration was formed.", "prompt_text": "She had been the favourite among audiences since the very beginning of the competition."}`,
+      "audio/CV3_hard_en/test.txt": String.raw`uttid_38	Uh, well, I was thinking... maybe we could, you know, go ahead with it, but then again, I’m not really sure if it’s the right time, you know? I mean, like, what if we, um, just wait a little bit longer? But then, I guess, we could just... try it? I don’t know... I’m, uh, kind of on the fence about it, honestly.	uttid_38_prompt	In retrospect, everything was already decided when we heard the siren.
+uttid_5	Betty bought a bit of butter, but the butter was a bit bitter. So Betty bought a better bit of butter, and it was better than the bitter butter.	uttid_5_prompt	It said that the darkest hour of the night came just before the dawn.
+uttid_30	The implementation of deep reinforcement learning algorithms in complex environments, where the agent must learn optimal policies through trial and error with sparse feedback, has necessitated the development of novel exploration strategies, such as intrinsic motivation and curiosity-driven learning, to accelerate convergence and improve generalization across diverse tasks.	uttid_30_prompt	Jennifer is very creative.
+uttid_24	When I finally met her at the café, where we had agreed to discuss the details of the new collaboration, I couldn’t help but notice how much she had changed since the last time we spoke, which was several years ago, and as we began to catch up, I realized that, despite her initial reluctance to talk about her recent experiences, there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her.	uttid_24_prompt	Will it be warmer in Montana?
+uttid_45	In the quiet, foggy valley, the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night.	uttid_45_prompt	Booking in advance gives the traveller peace of mind that they will have somewhere to sleep once they arrive at their destination.
+uttid_27	In the context of endogenous growth theory, the interaction between human capital accumulation and technological innovation underscores the importance of non-linear dynamics in macroeconomic models, suggesting that small fluctuations in R&D investment can trigger disproportionately large shifts in long-term productivity growth trajectories.	uttid_27_prompt	It seems old and wise.`,
+      "audio/CV3_hard_en/model_names.txt": String.raw`llasa: \( \text{Llasa} \)
+llasa_cgs: \( \text{Llasa}^{\text{CGS}} \)
+cosyvoice2: \( \text{CosyVoice2} \)
+cosyvoice2_cgs: \( \text{CosyVoice2}^{\text{CGS}} \)
+wavtokenizer: \( \text{WavTokenizer} \)
+xcodec2: \( \text{X-codec2} \)
+s3tokenizer: \( \text{S}^{\text{3}} \text{ tokenizer} \)
+qwen: \( \text{Qwen2.5} \)
+qwen_sc: \( \text{Qwen2.5}^{\text{SC}} \)
+qwen_cgs: \( \text{Qwen2.5}^{\text{CGS}} \)`,
+      "audio/CV3_hard_en/models.txt": String.raw`cosyvoice2: cosyvoice2_cgs
+llasa: llasa_cgs`,
+      "audio/CV3_hard_en/cosyvoice2/eval/eval.jsonl": String.raw`{"speech_id": "uttid_38", "wer": 9.523809523809524, "sim": 69.77, "utmos": 4.174485206604004, "hyp": " ah well i was thinking maybe we could you know go ahead with it but then again i not really sure if it did the right time you know i mean like what if we um just wait a little bit longer but then i guess we could just try it i do not know im uh kind of on the fence about it honestly", "gt_text": "Uh, well, I was thinking... maybe we could, you know, go ahead with it, but then again, I’m not really sure if it’s the right time, you know? I mean, like, what if we, um, just wait a little bit longer? But then, I guess, we could just... try it? I don’t know... I’m, uh, kind of on the fence about it, honestly.", "prompt_text": "In retrospect, everything was already decided when we heard the siren."}
+{"speech_id": "uttid_45", "wer": 0.0, "sim": 75.54, "utmos": 2.834794759750366, "hyp": " in the quiet foggy valley the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night", "gt_text": "In the quiet, foggy valley, the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night.", "prompt_text": "Booking in advance gives the traveller peace of mind that they will have somewhere to sleep once they arrive at their destination."}
+{"speech_id": "uttid_5", "wer": 0.0, "sim": 59.01, "utmos": 3.618208408355713, "hyp": " betty bought a bit of butter but the butter was a bit bitter so betty bought a better bit of butter and it was better than the bitter butter", "gt_text": "Betty bought a bit of butter, but the butter was a bit bitter. So Betty bought a better bit of butter, and it was better than the bitter butter.", "prompt_text": "It said that the darkest hour of the night came just before the dawn."}
+{"speech_id": "uttid_24", "wer": 2.3255813953488373, "sim": 47.61, "utmos": 4.175169944763184, "hyp": " when i finally met her at the cafe where we had agreed to discuss the details of the new collaboration i could help but notice how much she had changed since the last time we spoke which was several years ago and as we began to catch up i realized that despite her initial reluctance to talk about her recent experiences there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her", "gt_text": "When I finally met her at the café, where we had agreed to discuss the details of the new collaboration, I couldn’t help but notice how much she had changed since the last time we spoke, which was several years ago, and as we began to catch up, I realized that, despite her initial reluctance to talk about her recent experiences, there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her.", "prompt_text": "Will it be warmer in Montana?"}
+{"speech_id": "uttid_27", "wer": 4.761904761904762, "sim": 30.8, "utmos": 4.217306137084961, "hyp": " in the context of endogenous growth theory the interaction between human capital accumulation and technological innovation goes the importance of nonlinear dynamics in macroeconomic models suggesting that small fluctuations in rndd investment can trigger disproportionately large shifts in longterm productivity growth trajectories", "gt_text": "In the context of endogenous growth theory, the interaction between human capital accumulation and technological innovation underscores the importance of non-linear dynamics in macroeconomic models, suggesting that small fluctuations in R&D investment can trigger disproportionately large shifts in long-term productivity growth trajectories.", "prompt_text": "It seems old and wise."}
+{"speech_id": "uttid_30", "wer": 12.5, "sim": 61.37, "utmos": 4.427624702453613, "hyp": " the implementation of deep reinforcement learning algorithm in complex environments where the agent must learn optimal policies through trial and error with sparse feedback has necessitated the development of novel exploration strategies such as intrinsic motivation and curiosity driven learning to accelerate convergence and improve generalization", "gt_text": "The implementation of deep reinforcement learning algorithms in complex environments, where the agent must learn optimal policies through trial and error with sparse feedback, has necessitated the development of novel exploration strategies, such as intrinsic motivation and curiosity-driven learning, to accelerate convergence and improve generalization across diverse tasks.", "prompt_text": "Jennifer is very creative."}`,
+      "audio/CV3_hard_en/cosyvoice2_cgs/eval/eval.jsonl": String.raw`{"speech_id": "uttid_38", "wer": 4.761904761904762, "sim": 71.99, "utmos": 3.7786483764648438, "hyp": " uh well i was thinking maybe we could you know go ahead with it but then again i not really sure if at the right time you know i mean like what if we um just wait a little bit longer but then i guess we could just try it i dont know i uh kind of on the fence about it honestly", "gt_text": "Uh, well, I was thinking... maybe we could, you know, go ahead with it, but then again, I’m not really sure if it’s the right time, you know? I mean, like, what if we, um, just wait a little bit longer? But then, I guess, we could just... try it? I don’t know... I’m, uh, kind of on the fence about it, honestly.", "prompt_text": "In retrospect, everything was already decided when we heard the siren."}
+{"speech_id": "uttid_45", "wer": 0.0, "sim": 76.23, "utmos": 3.312608242034912, "hyp": " in the quiet foggy valley the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night", "gt_text": "In the quiet, foggy valley, the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night.", "prompt_text": "Booking in advance gives the traveller peace of mind that they will have somewhere to sleep once they arrive at their destination."}
+{"speech_id": "uttid_5", "wer": 0.0, "sim": 67.25, "utmos": 3.5956807136535645, "hyp": " betty bought a bit of butter but the butter was a bit bitter so betty bought a better bit of butter and it was better than the bitter butter", "gt_text": "Betty bought a bit of butter, but the butter was a bit bitter. So Betty bought a better bit of butter, and it was better than the bitter butter.", "prompt_text": "It said that the darkest hour of the night came just before the dawn."}
+{"speech_id": "uttid_24", "wer": 1.1627906976744187, "sim": 55.45, "utmos": 4.280097484588623, "hyp": " when i finally met her at the café where we had agreed to discuss the details of the new collaboration i could help but notice how much she had changed since the last time we spoke which was several years ago and as we began to catch up i realized that despite her initial reluctance to talk about her recent experiences there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her", "gt_text": "When I finally met her at the café, where we had agreed to discuss the details of the new collaboration, I couldn’t help but notice how much she had changed since the last time we spoke, which was several years ago, and as we began to catch up, I realized that, despite her initial reluctance to talk about her recent experiences, there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her.", "prompt_text": "Will it be warmer in Montana?"}
+{"speech_id": "uttid_27", "wer": 2.380952380952381, "sim": 33.7, "utmos": 4.136878967285156, "hyp": " in the context of endogenous growth theory the interaction between human capital accumulation and technological innovation girds the importance of nonlinear dynamics in macroeconomic models suggesting that small fluctuations in rd investment can trigger disproportionately large shifts in longterm productivity growth trajectories", "gt_text": "In the context of endogenous growth theory, the interaction between human capital accumulation and technological innovation underscores the importance of non-linear dynamics in macroeconomic models, suggesting that small fluctuations in R&D investment can trigger disproportionately large shifts in long-term productivity growth trajectories.", "prompt_text": "It seems old and wise."}
+{"speech_id": "uttid_30", "wer": 8.333333333333332, "sim": 64.45, "utmos": 4.430364608764648, "hyp": " the implementation of deep reinforcement learning outerism in complex environments where the agent must learn optimal policies through trial and error with sparse feedback has necessitated the development of novel exploration strategies such as intrinsic motivation and curiositydriven learning to accelerate convergence and improve generalization", "gt_text": "The implementation of deep reinforcement learning algorithms in complex environments, where the agent must learn optimal policies through trial and error with sparse feedback, has necessitated the development of novel exploration strategies, such as intrinsic motivation and curiosity-driven learning, to accelerate convergence and improve generalization across diverse tasks.", "prompt_text": "Jennifer is very creative."}`,
+      "audio/CV3_hard_en/llasa/eval/eval.jsonl": String.raw`{"speech_id": "uttid_38", "wer": 84.12698412698413, "sim": 37.89, "utmos": 1.953453779220581, "hyp": " uh well i was you know i dont know i dont know ", "gt_text": "Uh, well, I was thinking... maybe we could, you know, go ahead with it, but then again, I’m not really sure if it’s the right time, you know? I mean, like, what if we, um, just wait a little bit longer? But then, I guess, we could just... try it? I don’t know... I’m, uh, kind of on the fence about it, honestly.", "prompt_text": "In retrospect, everything was already decided when we heard the siren."}
+{"speech_id": "uttid_45", "wer": 48.484848484848484, "sim": 55.81, "utmos": 1.8999091386795044, "hyp": " in the quiet foggy valley the eerie howl howl howl of wolves and the distant call call", "gt_text": "In the quiet, foggy valley, the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night.", "prompt_text": "Booking in advance gives the traveller peace of mind that they will have somewhere to sleep once they arrive at their destination."}
+{"speech_id": "uttid_5", "wer": 13.793103448275861, "sim": 32.44, "utmos": 3.5671656131744385, "hyp": " betty bought a bit of butter but the butter was a bit bitter oh betty bought a better bit of butter and it was better the end", "gt_text": "Betty bought a bit of butter, but the butter was a bit bitter. So Betty bought a better bit of butter, and it was better than the bitter butter.", "prompt_text": "It said that the darkest hour of the night came just before the dawn."}
+{"speech_id": "uttid_24", "wer": 100.0, "sim": 17.1, "utmos": 3.311272382736206, "hyp": " thank you bye", "gt_text": "When I finally met her at the café, where we had agreed to discuss the details of the new collaboration, I couldn’t help but notice how much she had changed since the last time we spoke, which was several years ago, and as we began to catch up, I realized that, despite her initial reluctance to talk about her recent experiences, there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her.", "prompt_text": "Will it be warmer in Montana?"}
+{"speech_id": "uttid_27", "wer": 100.0, "sim": 25.6, "utmos": 2.6616663932800293, "hyp": " copantrydous thanks for watching", "gt_text": "In the context of endogenous growth theory, the interaction between human capital accumulation and technological innovation underscores the importance of non-linear dynamics in macroeconomic models, suggesting that small fluctuations in R&D investment can trigger disproportionately large shifts in long-term productivity growth trajectories.", "prompt_text": "It seems old and wise."}
+{"speech_id": "uttid_30", "wer": 100.0, "sim": 13.97, "utmos": 1.5487604141235352, "hyp": " thank you", "gt_text": "The implementation of deep reinforcement learning algorithms in complex environments, where the agent must learn optimal policies through trial and error with sparse feedback, has necessitated the development of novel exploration strategies, such as intrinsic motivation and curiosity-driven learning, to accelerate convergence and improve generalization across diverse tasks.", "prompt_text": "Jennifer is very creative."}`,
+      "audio/CV3_hard_en/llasa_cgs/eval/eval.jsonl": String.raw`{"speech_id": "uttid_38", "wer": 50.79365079365079, "sim": 59.87, "utmos": 2.347151756286621, "hyp": " uh well maybe we could you know im not really sure if its the right time you know i mean like what if we just wait a little bit longer i mean like what if we just wait a little bit longer", "gt_text": "Uh, well, I was thinking... maybe we could, you know, go ahead with it, but then again, I’m not really sure if it’s the right time, you know? I mean, like, what if we, um, just wait a little bit longer? But then, I guess, we could just... try it? I don’t know... I’m, uh, kind of on the fence about it, honestly.", "prompt_text": "In retrospect, everything was already decided when we heard the siren."}
+{"speech_id": "uttid_45", "wer": 6.0606060606060606, "sim": 57.93, "utmos": 1.8579050302505493, "hyp": " in the quiet foggy valley the eerie howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night", "gt_text": "In the quiet, foggy valley, the eerie howl howl howl of wolves and the distant call call call of owls created a symphony of haunting sounds that persisted through the night night night.", "prompt_text": "Booking in advance gives the traveller peace of mind that they will have somewhere to sleep once they arrive at their destination."}
+{"speech_id": "uttid_5", "wer": 0.0, "sim": 46.01, "utmos": 3.7813546657562256, "hyp": " betty bought a bit of butter but the butter was a bit bitter so betty bought a better bit of butter and it was better than the bitter butter", "gt_text": "Betty bought a bit of butter, but the butter was a bit bitter. So Betty bought a better bit of butter, and it was better than the bitter butter.", "prompt_text": "It said that the darkest hour of the night came just before the dawn."}
+{"speech_id": "uttid_24", "wer": 8.13953488372093, "sim": 31.02, "utmos": 3.3683412075042725, "hyp": " when i finally met her at the cafe where we had agreed to discuss the details of the new collaboration i couldnt help but notice how much she had changed since the last time we spoke and as we began to catch up i realized that despite her initial reluctance to talk about her recent experiences there was a certain sense of accomplishment in her eyes i made it clear she had overcome the many challenges life had thrown at her", "gt_text": "When I finally met her at the café, where we had agreed to discuss the details of the new collaboration, I couldn’t help but notice how much she had changed since the last time we spoke, which was several years ago, and as we began to catch up, I realized that, despite her initial reluctance to talk about her recent experiences, there was a certain sense of accomplishment in her eyes that made it clear she had overcome the many challenges life had thrown at her.", "prompt_text": "Will it be warmer in Montana?"}
+{"speech_id": "uttid_27", "wer": 47.61904761904761, "sim": 48.2, "utmos": 3.911558151245117, "hyp": " in the context of endogenous growth theory the interaction between human capital accumulation and technological innovation underscores the importance of endowed as macroeconomic investment it seems", "gt_text": "In the context of endogenous growth theory, the interaction between human capital accumulation and technological innovation underscores the importance of non-linear dynamics in macroeconomic models, suggesting that small fluctuations in R&D investment can trigger disproportionately large shifts in long-term productivity growth trajectories.", "prompt_text": "It seems old and wise."}
+{"speech_id": "uttid_30", "wer": 0.0, "sim": 30.91, "utmos": 4.3869194984436035, "hyp": " the implementation of deep reinforcement learning algorithms in complex environments where the agent must learn optimal policies through trial and error with sparse feedback has necessitated the development of novel exploration strategies such as intrinsic motivation and curiositydriven learning to accelerate convergence and improve generalization across diverse tasks", "gt_text": "The implementation of deep reinforcement learning algorithms in complex environments, where the agent must learn optimal policies through trial and error with sparse feedback, has necessitated the development of novel exploration strategies, such as intrinsic motivation and curiosity-driven learning, to accelerate convergence and improve generalization across diverse tasks.", "prompt_text": "Jennifer is very creative."}`
+    };
+
+    const nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+
+    function normalizeStaticAudioPath(source) {
+      if (!source) return "";
+      const cleanPath = String(source).split("#")[0].split("?")[0].replace(/^\.\//, "");
+      const audioIndex = cleanPath.indexOf("audio/");
+      return audioIndex === -1 ? cleanPath : cleanPath.slice(audioIndex);
+    }
+
+    window.fetch = async function staticAudioFetch(input, init) {
+      const source = typeof input === "string" ? input : input && input.url;
+      const staticPath = normalizeStaticAudioPath(source);
+      if (Object.prototype.hasOwnProperty.call(STATIC_AUDIO_FILES, staticPath)) {
+        return new Response(STATIC_AUDIO_FILES[staticPath], {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+      if (nativeFetch) return nativeFetch(input, init);
+      return new Response("", { status: 404 });
+    };
+  </script>
+  <!-- 1. 标题与摘要 -->
+  <div class="container">
+    <!-- <h1 class="entry-title"> -->
+    <h1 class="entry-title" itemprop="headline" style="width: 80%; margin: 0 auto; text-align: center;">
+      Improving Neural Codec Language Models <br>with Geometry-Aware Prior
+    </h1>
+    <br>
+    <p class="centered-paragraph">
+      <b>Abstract.</b>
+      Neural codec language models (NCLMs) have achieved remarkable success in speech generation by predicting discrete
+      speech tokens produced by neural audio codecs (NACs). However, codec-based TTS is inherently a two-stage pipeline:
+      while the first-stage NAC induces a structured codec space through vector quantization, the second-stage NCLM
+      typically treats speech tokens as independent discrete symbols and does not explicitly exploit this geometry-aware
+      prior. As a result, the structural prior learned by the NAC is not effectively transferred to second-stage speech
+      token modeling.
+
+      Our analysis further shows that, although such geometry is not explicitly modeled, it is still implicitly
+      reflected in the top-k predictions of NCLMs. Based on this observation, we introduce the NAC-induced geometric
+      prior into both the training and inference of NCLMs. For training, we propose a <b>Sorted Candidate (SC)</b> loss,
+      which expands each target token into a geometry-based candidate set and models its ordered structure. For
+      inference, we propose <b>Candidate Group Sampling (CGS)</b>, which organizes top-k predicted speech tokens into
+      locally similar groups in codec space and performs group-aware sampling. Experiments on multiple codec-based TTS
+      systems show that the proposed methods consistently improve speech generation quality.
+
+
+    </p>
+
+    <h2 id="content">Table of Contents</h2>
+    <ul class="centered-paragraph">
+      <li><a href="#Part 1">1. Zero-Shot TTS Samples on SEED <i>test-en</i></a></li>
+      <li><a href="#Part 2">2. Zero-Shot TTS Samples on CV3 hard en</a></li>
+    </ul>
+  </div>
+
+
+  <div class="container">
+    <h3 id="Part 1" align="center">1. Zero-Shot TTS Samples on SEED <i>test-en</i></h3>
+    <p class="centered-paragraph">
+      We present zero-shot TTS samples on SEED <i>test-en</i> for models trained on 960 hours of speech data with the S3
+      tokenizer. We compare NCLMs with the same architecture under different training and sampling settings: the
+      baseline model is trained with the standard Cross-Entropy (CE) loss and uses the default sampling strategy. The
+      superscript \( \text{SC} \) indicates training with SC (Sorted Candidate) loss, and the superscript \( \text{CGS}
+      \)
+      indicates sampling with CGS (Candidate Group Sampling).
+    </p>
+
+    <!-- 静态渲染表格的容器 -->
+    <div class="table-container" id="SEED_test_en-table-container">
+      <p>Rendering static table data, please wait...</p>
+    </div>
+
+    <!-- 调试信息输出（可选） -->
+    <div id="load-text-debug" class="centered-paragraph"
+      style="white-space: pre-wrap; font-size: 12px; color: #666; margin-top: 40px;"></div>
+  </div>
+
+  <!-- JavaScript 放置在 Body 结束前 -->
+  <script>
+    /**
+     * 解析 JSONL 文件并返回对象数组
+     * @param {string} url
+     * @returns {Promise<Array>}
+     */
+    async function fetchJsonlData(url) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const text = await res.text();
+        return text.trim().split('\n')
+          .filter(line => line.trim())
+          .map(line => JSON.parse(line));
+      } catch (e) {
+        console.error("Error loading JSONL:", url, e);
+        return [];
+      }
+    }
+
+    async function initSEED_test_en() {
+      const testset = "SEED_test_en";
+      const display_num_examples = 5;
+      const tableContainer = document.getElementById('SEED_test_en-table-container');
+
+      try {
+        // --- 1. 获取并解析 test.txt ---
+        const testRes = await fetch(`audio/${testset}/test.txt`);
+        if (!testRes.ok) throw new Error(`Could not find audio/${testset}/test.txt`);
+        const testRaw = await testRes.text();
+        const test_infos = testRaw.trim().split('\n').slice(0, display_num_examples).map(line => {
+          const parts = line.split('\t');
+          return {
+            speech_id: parts[0],
+            gt_text: parts[1],
+            prompt_speech_id: parts[2],
+            prompt_text: parts[3]
+          };
+        });
+
+        // --- 2. 获取并解析 model_names.txt ---
+        const nameRes = await fetch(`audio/${testset}/model_names.txt`);
+        let nameMap = {};
+        if (nameRes.ok) {
+          const nameRaw = await nameRes.text();
+          nameRaw.trim().split('\n').forEach(line => {
+            const firstColonIndex = line.indexOf(':');
+            if (firstColonIndex !== -1) {
+              const key = line.substring(0, firstColonIndex).trim();
+              const value = line.substring(firstColonIndex + 1).trim();
+              nameMap[key] = value;
+            }
+          });
+        }
+
+        const getDisplayName = (id) => nameMap[id] || id;
+
+        // --- 3. 获取并解析 models.txt ---
+        const modelRes = await fetch(`audio/${testset}/models.txt`);
+        if (!modelRes.ok) throw new Error(`Could not find audio/${testset}/models.txt`);
+        const modelRaw = await modelRes.text();
+        const model_pairs = modelRaw.trim().split('\n').map(line => {
+          const parts = line.split(':');
+          return {
+            baseline: parts[0] ? parts[0].trim() : "",
+            variant: parts[1] ? parts[1].trim() : "None"
+          };
+        });
+
+        // --- 4. 预加载所有模型的 eval.jsonl，并建立 speech_id 索引 ---
+        const evalDataMap = {};
+
+        const allModelNames = new Set();
+        model_pairs.forEach(pair => {
+          if (pair.baseline) allModelNames.add(pair.baseline);
+          if (pair.variant && pair.variant !== "None") allModelNames.add(pair.variant);
+        });
+
+        for (const modelName of allModelNames) {
+          const evalList = await fetchJsonlData(`audio/${testset}/${modelName}/eval/eval.jsonl`);
+          const bySpeechId = {};
+          evalList.forEach(obj => {
+            bySpeechId[obj.speech_id] = obj;
+          });
+          evalDataMap[modelName] = bySpeechId;
+        }
+
+        // --- 5. 构建表格 ---
+        let html = `<table align="center"><thead>`;
+        html += `
+          <tr>
+            <th rowspan="2" class="sticky-column" style="min-width: 110px;">NAC</th>
+            <th rowspan="2" style="min-width: 150px;">NCLM</th>
+            <th colspan="${display_num_examples}">Samples</th>
+          </tr>
+          <tr>
+            ${test_infos.map((_, i) => `<th style="min-width: 284px;">sample ${i + 1}</th>`).join('')}
+          </tr>
+        </thead><tbody>`;
+
+        // --- Ground Truth 行（仅保留 Text，删除 Target Audio 子行）---
+        html += `
+          <tr>
+            <td class="sticky-column">Ground Truth</td>
+            <td>Text</td>
+            ${test_infos.map(info => `<td>${info.gt_text}</td>`).join('')}
+          </tr>`;
+
+        // --- Reference 行 ---
+        html += `
+          <tr>
+            <td rowspan="2" class="sticky-column">Reference</td>
+            <td>Reference Text</td>
+            ${test_infos.map(info => `<td>${info.prompt_text}</td>`).join('')}
+          </tr>
+          <tr>
+            <td class="empty-cell"></td>
+            <td>Reference Audio</td>
+            ${test_infos.map(info => `
+              <td style="text-align: center">
+                <audio controls="controls">
+                  <source src="audio/${testset}/reference/${info.speech_id}.wav" />
+                </audio>
+              </td>`).join('')}
+          </tr>`;
+
+        // --- 6. 模型对比行 ---
+        model_pairs.forEach(pair => {
+          if (!pair.baseline) return;
+          const hasV = pair.variant !== "None";
+
+          // Baseline display name
+          const b_parts = pair.baseline.split('+');
+          const b_codec_raw = b_parts[0];
+          const b_model_raw = b_parts.length > 1 ? b_parts[1] : b_parts[0];
+          const b_codec_display = getDisplayName(b_codec_raw);
+          const b_model_display = getDisplayName(b_model_raw);
+
+          // Baseline row
+          html += `
+            <tr>
+              <td rowspan="${hasV ? 2 : 1}" class="sticky-column">${b_codec_display}</td>
+              <td>${b_model_display}</td>
+              ${test_infos.map(info => {
+            const s = (evalDataMap[pair.baseline] || {})[info.speech_id] || {};
+            return `
+                  <td style="text-align: center">
+                    <audio controls="controls">
+                      <source src="audio/${testset}/${pair.baseline}/wav/${info.speech_id}.wav" />
+                    </audio>
+                    <div class="metrics-box">
+                      <strong>WER:</strong> ${s.wer != null ? Number(s.wer).toFixed(2) : "N/A"}%
+                      | <strong>SIM:</strong> ${s.sim != null ? Number(s.sim).toFixed(2) : "N/A"} |
+                      <strong>UTMOS:</strong> ${s.utmos != null ? Number(s.utmos).toFixed(2) : "N/A"}
+                      <br>
+                      <strong>Transcript:</strong> <span>${s.hyp || "N/A"}</span>
+                    </div>
+                  </td>`;
+          }).join('')}
+            </tr>`;
+
+          // Variant row
+          if (hasV) {
+            const v_parts = pair.variant.split('+');
+            const v_model_raw = v_parts.length > 1 ? v_parts[1] : v_parts[0];
+            const v_model_display = getDisplayName(v_model_raw);
+
+            html += `
+              <tr>
+                <td class="empty-cell"></td>
+                <td>${v_model_display}</td>
+                ${test_infos.map(info => {
+              const s = (evalDataMap[pair.variant] || {})[info.speech_id] || {};
+              return `
+                    <td style="text-align: center">
+                      <audio controls="controls">
+                        <source src="audio/${testset}/${pair.variant}/wav/${info.speech_id}.wav" />
+                      </audio>
+                      <div class="metrics-box">
+                        <strong>WER:</strong> ${s.wer != null ? Number(s.wer).toFixed(2) : "N/A"}%
+                        | <strong>SIM:</strong> ${s.sim != null ? Number(s.sim).toFixed(2) : "N/A"} |
+                        <strong>UTMOS:</strong> ${s.utmos != null ? Number(s.utmos).toFixed(2) : "N/A"}
+                        <br>
+                        <strong>Transcript:</strong> <span>${s.hyp || "N/A"}</span>
+                      </div>
+                    </td>`;
+            }).join('')}
+              </tr>`;
+          }
+        });
+
+        html += `</tbody></table>`;
+        tableContainer.innerHTML = html;
+
+        // --- 7. 注入指标框样式 ---
+        if (!document.getElementById('metrics-style')) {
+          const style = document.createElement('style');
+          style.id = 'metrics-style';
+          style.innerHTML = `
+            .metrics-box {
+              text-align: left;
+              font-size: 0.82em;
+              margin-top: 10px;
+              background: #fdfdfd;
+              padding: 8px;
+              border: 1px solid #eee;
+              border-radius: 4px;
+              line-height: 1.5;
+              color: #333;
+            }
+            .metrics-box span {
+              color: #666;
+              font-style: italic;
+            }
+          `;
+          document.head.appendChild(style);
+        }
+
+        // --- 8. 渲染 MathJax ---
+        if (window.MathJax && window.MathJax.typeset) {
+          window.MathJax.typeset();
+        }
+
+      } catch (err) {
+        console.error(err);
+        tableContainer.innerHTML = `<p style="color:red; font-weight:bold;">Error: ${err.message}</p>`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initSEED_test_en);
+  </script>
+
+
+  <div class="container">
+    <h3 id="Part 2" align="center">2. Zero-Shot TTS Samples on CV3 hard en</h3>
+    <p class="centered-paragraph">
+      We present zero-shot TTS samples on CV3 hard en, a more challenging evaluation set. We compare two popular TTS
+      models, CosyVoice2 and Llasa, under different sampling settings. The baseline model uses
+      the default sampling strategy, while the superscript \( \text{CGS} \) indicates sampling with CGS (Candidate Group
+      Sampling).
+    </p>
+
+    <!-- 静态渲染表格的容器 -->
+    <div class="table-container" id="CV3_hard_en-table-container">
+      <p>Rendering static table data, please wait...</p>
+    </div>
+
+    <!-- 调试信息输出（可选） -->
+    <div id="load-text-debug" class="centered-paragraph"
+      style="white-space: pre-wrap; font-size: 12px; color: #666; margin-top: 40px;"></div>
+  </div>
+
+  <!-- JavaScript 放置在 Body 结束前 -->
+  <script>
+    /**
+     * 解析 JSONL 文件并返回对象数组
+     * @param {string} url
+     * @returns {Promise<Array>}
+     */
+    async function fetchJsonlData(url) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const text = await res.text();
+        return text.trim().split('\n')
+          .filter(line => line.trim())
+          .map(line => JSON.parse(line));
+      } catch (e) {
+        console.error("Error loading JSONL:", url, e);
+        return [];
+      }
+    }
+
+    async function initCV3_hard_en() {
+      const testset = "CV3_hard_en";
+      const display_num_examples = 6;
+      const tableContainer = document.getElementById('CV3_hard_en-table-container');
+
+      try {
+        // --- 1. 获取并解析 test.txt ---
+        const testRes = await fetch(`audio/${testset}/test.txt`);
+        if (!testRes.ok) throw new Error(`Could not find audio/${testset}/test.txt`);
+        const testRaw = await testRes.text();
+        const test_infos = testRaw.trim().split('\n').slice(0, display_num_examples).map(line => {
+          const parts = line.split('\t');
+          return {
+            speech_id: parts[0],
+            gt_text: parts[1],
+            prompt_speech_id: parts[2],
+            prompt_text: parts[3]
+          };
+        });
+
+        // --- 2. 获取并解析 model_names.txt ---
+        const nameRes = await fetch(`audio/${testset}/model_names.txt`);
+        let nameMap = {};
+        if (nameRes.ok) {
+          const nameRaw = await nameRes.text();
+          nameRaw.trim().split('\n').forEach(line => {
+            const firstColonIndex = line.indexOf(':');
+            if (firstColonIndex !== -1) {
+              const key = line.substring(0, firstColonIndex).trim();
+              const value = line.substring(firstColonIndex + 1).trim();
+              nameMap[key] = value;
+            }
+          });
+        }
+
+        const getDisplayName = (id) => nameMap[id] || id;
+
+        // --- 3. 获取并解析 models.txt ---
+        const modelRes = await fetch(`audio/${testset}/models.txt`);
+        if (!modelRes.ok) throw new Error(`Could not find audio/${testset}/models.txt`);
+        const modelRaw = await modelRes.text();
+        const model_pairs = modelRaw.trim().split('\n').map(line => {
+          const parts = line.split(':');
+          return {
+            baseline: parts[0] ? parts[0].trim() : "",
+            variant: parts[1] ? parts[1].trim() : "None"
+          };
+        });
+
+        // --- 4. 预加载所有模型的 eval.jsonl，并建立 speech_id 索引 ---
+        const evalDataMap = {};
+
+        const allModelNames = new Set();
+        model_pairs.forEach(pair => {
+          if (pair.baseline) allModelNames.add(pair.baseline);
+          if (pair.variant && pair.variant !== "None") allModelNames.add(pair.variant);
+        });
+
+        for (const modelName of allModelNames) {
+          const evalList = await fetchJsonlData(`audio/${testset}/${modelName}/eval/eval.jsonl`);
+          const bySpeechId = {};
+          evalList.forEach(obj => {
+            bySpeechId[obj.speech_id] = obj;
+          });
+          evalDataMap[modelName] = bySpeechId;
+        }
+
+        // --- 5. 构建表格 ---
+        let html = `<table align="center"><thead>`;
+        html += `
+          <tr>
+            <th rowspan="2" class="sticky-column" style="min-width: 110px;">NAC</th>
+            <th rowspan="2" style="min-width: 150px;">NCLM</th>
+            <th colspan="${display_num_examples}">Samples</th>
+          </tr>
+          <tr>
+            ${test_infos.map((_, i) => `<th style="min-width: 284px;">sample ${i + 1}</th>`).join('')}
+          </tr>
+        </thead><tbody>`;
+
+        // --- Ground Truth 行（仅保留 Text，删除 Target Audio 子行）---
+        html += `
+          <tr>
+            <td class="sticky-column">Ground Truth</td>
+            <td>Text</td>
+            ${test_infos.map(info => `<td>${info.gt_text}</td>`).join('')}
+          </tr>`;
+
+        // --- Reference 行 ---
+        html += `
+          <tr>
+            <td rowspan="2" class="sticky-column">Reference</td>
+            <td>Reference Text</td>
+            ${test_infos.map(info => `<td>${info.prompt_text}</td>`).join('')}
+          </tr>
+          <tr>
+            <td class="empty-cell"></td>
+            <td>Reference Audio</td>
+            ${test_infos.map(info => `
+              <td style="text-align: center">
+                <audio controls="controls">
+                  <source src="audio/${testset}/reference/${info.speech_id}.wav" />
+                </audio>
+              </td>`).join('')}
+          </tr>`;
+
+        // --- 6. 模型对比行 ---
+        model_pairs.forEach(pair => {
+          if (!pair.baseline) return;
+          const hasV = pair.variant !== "None";
+
+          // Baseline display name
+          const b_parts = pair.baseline.split('+');
+          const b_codec_raw = b_parts[0];
+          const b_model_raw = b_parts.length > 1 ? b_parts[1] : b_parts[0];
+          const b_codec_display = getDisplayName(b_codec_raw);
+          const b_model_display = getDisplayName(b_model_raw);
+
+          // Baseline row
+          html += `
+            <tr>
+              <td rowspan="${hasV ? 2 : 1}" class="sticky-column">${b_codec_display}</td>
+              <td>${b_model_display}</td>
+              ${test_infos.map(info => {
+            const s = (evalDataMap[pair.baseline] || {})[info.speech_id] || {};
+            return `
+                  <td style="text-align: center">
+                    <audio controls="controls">
+                      <source src="audio/${testset}/${pair.baseline}/wav/${info.speech_id}.wav" />
+                    </audio>
+                    <div class="metrics-box">
+                      <strong>WER:</strong> ${s.wer != null ? Number(s.wer).toFixed(2) : "N/A"}%
+                      | <strong>SIM:</strong> ${s.sim != null ? Number(s.sim).toFixed(2) : "N/A"} |
+                      <strong>UTMOS:</strong> ${s.utmos != null ? Number(s.utmos).toFixed(2) : "N/A"}
+                      <br>
+                      <strong>Transcript:</strong> <span>${s.hyp || "N/A"}</span>
+                    </div>
+                  </td>`;
+          }).join('')}
+            </tr>`;
+
+          // Variant row
+          if (hasV) {
+            const v_parts = pair.variant.split('+');
+            const v_model_raw = v_parts.length > 1 ? v_parts[1] : v_parts[0];
+            const v_model_display = getDisplayName(v_model_raw);
+
+            html += `
+              <tr>
+                <td class="empty-cell"></td>
+                <td>${v_model_display}</td>
+                ${test_infos.map(info => {
+              const s = (evalDataMap[pair.variant] || {})[info.speech_id] || {};
+              return `
+                    <td style="text-align: center">
+                      <audio controls="controls">
+                        <source src="audio/${testset}/${pair.variant}/wav/${info.speech_id}.wav" />
+                      </audio>
+                      <div class="metrics-box">
+                        <strong>WER:</strong> ${s.wer != null ? Number(s.wer).toFixed(2) : "N/A"}%
+                        | <strong>SIM:</strong> ${s.sim != null ? Number(s.sim).toFixed(2) : "N/A"} |
+                        <strong>UTMOS:</strong> ${s.utmos != null ? Number(s.utmos).toFixed(2) : "N/A"}
+                        <br>
+                        <strong>Transcript:</strong> <span>${s.hyp || "N/A"}</span>
+                      </div>
+                    </td>`;
+            }).join('')}
+              </tr>`;
+          }
+        });
+
+        html += `</tbody></table>`;
+        tableContainer.innerHTML = html;
+
+        // --- 7. 注入指标框样式 ---
+        if (!document.getElementById('metrics-style')) {
+          const style = document.createElement('style');
+          style.id = 'metrics-style';
+          style.innerHTML = `
+            .metrics-box {
+              text-align: left;
+              font-size: 0.82em;
+              margin-top: 10px;
+              background: #fdfdfd;
+              padding: 8px;
+              border: 1px solid #eee;
+              border-radius: 4px;
+              line-height: 1.5;
+              color: #333;
+            }
+            .metrics-box span {
+              color: #666;
+              font-style: italic;
+            }
+          `;
+          document.head.appendChild(style);
+        }
+
+        // --- 8. 渲染 MathJax ---
+        if (window.MathJax && window.MathJax.typeset) {
+          window.MathJax.typeset();
+        }
+
+      } catch (err) {
+        console.error(err);
+        tableContainer.innerHTML = `<p style="color:red; font-weight:bold;">Error: ${err.message}</p>`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initCV3_hard_en);
+  </script>
+
+
+
+</body>
+
+</html>

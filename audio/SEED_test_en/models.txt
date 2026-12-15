@@ -1,0 +1,2 @@
+s3tokenizer+qwen: s3tokenizer+qwen_cgs
+s3tokenizer+qwen_sc

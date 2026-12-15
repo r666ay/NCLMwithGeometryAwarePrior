@@ -1,0 +1,8 @@
+llasa: \( \text{Llasa}_{\text{250Kh}} \)
+cosyvoice2: \( \text{CosyVoice2}_{\text{170Kh}} \)
+wavtokenizer: \( \text{WavTokenizer} \)
+xcodec2: \( \text{X-codec2} \)
+s3tokenizer: \( \text{S}^{\text{3}} \text{ tokenizer} \)
+qwen: \( \text{Qwen2.5} \)
+qwen_sc: \( \text{Qwen2.5}^{\text{SC}} \)
+qwen_cgs: \( \text{Qwen2.5}^{\text{CGS}} \)

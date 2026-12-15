@@ -1,0 +1,2 @@
+cosyvoice2: cosyvoice2_cgs
+llasa: llasa_cgs
